@@ -11,7 +11,7 @@
 | Home | `/` | Featured products and brands |
 | Shop by Brand | `/shop` | Filterable sample catalog (`?brand=noura` etc.) |
 | Room Planner | `/planner` | Scaled room (2–15 m per side), orbitable 3D view and drag-and-drop editor, live EGP budget |
-| Premium Studio | `/premium` | Camera or uploaded photo, manual furniture overlays, **AI "Suggest & place furniture"**, rule-based baseline |
+| Premium Studio | `/premium` | Camera or uploaded photo, manual furniture overlays, **AI "Suggest & place furniture"** (retries automatically when the free AI is busy), quick rule-based suggestion |
 | Plans | `/plans` | Free and proposed Premium plans (illustrative pricing) |
 
 Milestone 2 adds:
@@ -68,7 +68,7 @@ npm run dev               # app on http://localhost:5173 (second terminal)
 | `JWT_SECRET` | API | 32+ random characters: `openssl rand -hex 32` |
 | `FRONTEND_ORIGIN` | API | Exact frontend URL allowed by CORS, e.g. `http://localhost:5173` |
 | `GEMINI_API_KEY` | API | Free key from [Google AI Studio](https://aistudio.google.com/apikey). Leave empty to use local Ollama |
-| `GEMINI_MODEL` | API | Optional, default `gemini-flash-latest` |
+| `GEMINI_MODEL` | API | Optional comma-separated fallback list, default `gemini-flash-latest,gemini-flash-lite-latest` |
 | `HOST` | API | Optional; leave empty locally (loopback only) |
 | `PORT` | API | Default `3001` (hosts set this themselves) |
 | `VITE_API_URL` | Frontend build | API base URL, e.g. `http://localhost:3001/api` |
@@ -120,7 +120,7 @@ The latest unit test output is in `TEST_RESULTS.txt`. `api-smoke.js` creates two
 2. Room Planner: create a 4 m × 5 m room, add, drag, rotate and remove furniture, then save. Reload the page and confirm the design is still there.
 3. Update and delete the design. As the second account, confirm the first account's design is not accessible.
 4. Try to save with an empty name and confirm it shows an error.
-5. Premium Studio: upload a room photo, click **Suggest & place furniture**, and confirm the items stay within budget. Compare with the rule-based baseline.
+5. Premium Studio: upload a room photo, click **Suggest & place furniture**, and confirm the items stay within budget. Compare with **Quick suggestion (no AI)**.
 6. Camera: allow it and confirm it works, then deny it and confirm a clear error appears.
 7. Check layouts at 375 px, 768 px and 1440 px wide.
 

@@ -214,8 +214,8 @@ All coordinates must use a scale from 0 to 100.
     // Log the provider's reason (never the key) so failures can be diagnosed in host logs.
     console.error('AI provider error', response.status, (await response.text?.().catch(() => ''))?.slice(0, 500));
     throw busy(response.status)
-      ? Object.assign(Error('The AI is busy right now. Please try again in a minute, or use the rule-based suggestion.'), { status: 503 })
-      : Object.assign(Error('AI service could not process the room.'), { status: 502 });
+      ? Object.assign(Error('The AI is busy right now. Please try again in a minute, or use the quick suggestion.'), { status: 503 })
+      : Object.assign(Error('The AI could not process this photo. Try again, or use the quick suggestion.'), { status: 502 });
   }
 
   let result;
