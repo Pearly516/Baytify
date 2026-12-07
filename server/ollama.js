@@ -1,5 +1,6 @@
 
-import { validateLayout } from './layout.js';
+import { validateLayout, placeInRoom } from './layout.js';
+import { scene } from '../src/data/room.js';
 
 const clamp = (n, min, max) =>
   Math.max(min, Math.min(max, n));
@@ -38,107 +39,48 @@ export async function recommend(
     };
   }
 
-  const prompt = `
-You are Baytify's professional interior designer.
+  const prompt = `You are Baytify's interior designer. Look at the room photo and furnish it with products from the catalog.
 
-Carefully analyze the attached room photograph.
+Room type: ${roomType}. Preferred style: ${style}. Total budget: EGP ${budget}.
+Catalog (sizes are width x depth x height in cm):
+${catalog.map(p => `- id ${p.id}: ${p.name} (${p.category}, ${p.style}): ${p.desc}; ${p.w} x ${p.d} x ${p.h} cm; EGP ${p.price}`).join('\n')}
 
-Room type: ${roomType}
-Preferred design style: ${style}
-Maximum total budget: ${budget} EGP.
+1. Room geometry. Image coordinates run 0-1000: x from the left edge, y from the top edge.
+- floor.backLeft, floor.backRight: where the back wall meets the floor, at its left and right corners.
+- floor.frontLeft, floor.frontRight: where the left and right walls' floor lines leave the image. If a side wall is hidden, extend its floor line toward the camera.
+- horizonY: the camera's eye level (where lines parallel to the floor converge).
+- backWallMeters: the back wall's width in metres, judged from doors (about 0.9 m wide, 2.1 m tall), windows and furniture.
+- obstacles: every door, window and existing piece of furniture, with box_2d = [ymin, xmin, ymax, xmax].
 
-Available furniture:
-${JSON.stringify(catalog.map(p => ({
-  id: p.id,
-  name: p.name,
-  category: p.category,
-  style: p.style,
-  color: p.color,
-  price: p.price,
-  width: p.w,
-  depth: p.d
-})))}
+2. Choose 2-4 products that complete this room:
+- Don't add a category the room already has.
+- Stay within the total budget. Prefer the preferred style, and match the room's colours and materials.
+- Living room: a sofa first, then a coffee table, an accent chair and a floor lamp as the budget allows. Bedroom: a bed, then storage and a lamp. Dining room: a dining table, then a chair and a lamp.
 
-ROOM ANALYSIS:
+3. Place each product. x, y is the floor point under the product's centre.
+- Sofas, beds and storage stand against a wall, usually the back wall, with free floor in front.
+- The coffee table stands about 45 cm in front of the sofa. Chairs stand beside the seating area and face it. The lamp stands beside the sofa or in a corner.
+- Never block a door. Keep tall pieces away from windows. Never place a product on existing furniture. Leave walking space.
+- facing: "camera" if the product's front faces the viewer, "left" or "right" if it faces that side of the image.
+- reason: one sentence (at most 20 words) on why this piece suits this room.
 
-Identify the actual wall colors, flooring,
-windows, lighting, existing furniture and
-available floor space.
+4. summary: 2-3 sentences (at most 60 words) to the customer about the room and the design idea. No coordinates or measurements.`;
 
-Estimate where the back wall meets the floor.
-Identify the usable horizontal area of the room.
-Determine whether the main window is on the
-left, right or center.
-
-Do not invent architectural features.
-
-FURNITURE SELECTION:
-
-Choose up to four complementary products
-that suit the actual room and preferred style.
-
-Use only products from the available catalog.
-Stay within the total budget.
-Use numeric product IDs.
-
-Avoid selecting multiple products from the
-same category unless appropriate.
-
-For living rooms, prioritize a sofa, coffee
-table, accent chair and floor lamp.
-
-For bedrooms, prioritize a bed, storage
-and lighting.
-
-For dining rooms, prioritize a dining table,
-seating and lighting.
-
-Adapt your selection to the actual photograph.
-
-DESCRIPTION:
-
-Write a professional, personalized interior
-design recommendation of 100 to 150 words.
-
-First, describe the actual room, its colors,
-flooring, lighting, windows and atmosphere.
-
-Then explain why you selected each furniture
-piece, mentioning its actual product name.
-
-Explain how the furniture complements the
-room's color palette and preferred design style.
-
-Describe how the pieces work together to create
-a comfortable, balanced and functional space.
-
-Write as a professional interior designer
-speaking directly to a customer.
-
-Explain why each selected product suits the room.
-Mention actual product names and explain how
-their colors, materials and styles complement
-the room.
-
-Never mention coordinates, percentages, boundaries,
-JSON, floorStart or technical calculations in
-the customer-facing description.
-
-Focus on aesthetics, comfort, functionality,
-materials, colors and natural lighting.
-
-Return only valid JSON containing:
-
-analysis: detailed room description and design rationale,
-aspect: estimated image width divided by height,
-floorStart: vertical percentage where the back wall meets the floor,
-leftBoundary: left edge of usable floor as percentage,
-rightBoundary: right edge of usable floor as percentage,
-windowSide: left, right, center or none,
-items: array of objects containing numeric product id.
-
-All coordinates must use a scale from 0 to 100.
-`;
+  // Structured output: Gemini must return exactly this shape, with real catalog ids.
+  const pt = { type: 'OBJECT', properties: { x: { type: 'NUMBER' }, y: { type: 'NUMBER' } }, required: ['x', 'y'] };
+  const schema = {
+    type: 'OBJECT',
+    properties: {
+      floor: { type: 'OBJECT', properties: { backLeft: pt, backRight: pt, frontLeft: pt, frontRight: pt }, required: ['backLeft', 'backRight', 'frontLeft', 'frontRight'] },
+      horizonY: { type: 'NUMBER' },
+      backWallMeters: { type: 'NUMBER' },
+      obstacles: { type: 'ARRAY', items: { type: 'OBJECT', properties: { label: { type: 'STRING', enum: ['door', 'window', 'furniture', 'other'] }, box_2d: { type: 'ARRAY', items: { type: 'NUMBER' } } }, required: ['label', 'box_2d'] } },
+      items: { type: 'ARRAY', items: { type: 'OBJECT', properties: { id: { type: 'STRING', enum: catalog.map(p => String(p.id)) }, x: { type: 'NUMBER' }, y: { type: 'NUMBER' }, facing: { type: 'STRING', enum: ['camera', 'left', 'right'] }, reason: { type: 'STRING' } }, required: ['id', 'x', 'y', 'facing', 'reason'] } },
+      summary: { type: 'STRING' }
+    },
+    required: ['floor', 'horizonY', 'backWallMeters', 'obstacles', 'items', 'summary'],
+    propertyOrdering: ['floor', 'horizonY', 'backWallMeters', 'obstacles', 'items', 'summary']
+  };
 
   let response;
   const gemini = process.env.GEMINI_API_KEY;
@@ -171,7 +113,8 @@ All coordinates must use a scale from 0 to 100.
               }],
               generationConfig: {
                 temperature: 0,
-                responseMimeType: 'application/json'
+                responseMimeType: 'application/json',
+                responseSchema: schema
               }
             }),
             signal
@@ -237,8 +180,24 @@ All coordinates must use a scale from 0 to 100.
     Number(imageAspect) || 1.5, 0.5, 3
   );
 
+  const describe = text => String(text || 'Room analyzed.')
+    .split(/(?<=[.!?])\s+/)
+    .filter(s => !/percentage|coordinate|boundary|floorStart|box_2d|JSON/i.test(s))
+    .join(' ');
+
+  // True-scale placement from the AI's room geometry. Falls back to the fixed layout below when the geometry is unusable.
+  const room = scene(result, aspect);
+  if (room) {
+    const placed = placeInRoom(room, result.items, catalog, budget, result.obstacles);
+    if (placed.items.length) return {
+      ...placed,
+      scene: room,
+      analysis: describe(result.summary) + ' Positions are approximate: drag any piece to adjust it.'
+    };
+  }
+
   const floor = clamp(
-    Number(result.floorStart) || 55, 42, 70
+    Number(result.floorStart) || ((result.floor?.backLeft?.y + result.floor?.backRight?.y) / 20) || 55, 42, 70
   );
 
   const windowLeft = result.windowSide === 'left';
@@ -347,40 +306,14 @@ All coordinates must use a scale from 0 to 100.
   );
 
 
-  const placed = validated.items.map(i =>
-    catalog.find(p => p.id === i.id)
-  ).filter(Boolean);
-
-  const reasons = {
-    Sofas: 'creates a comfortable focal point for the seating area',
-    Chairs: 'adds flexible seating and balances the arrangement',
-    Tables: 'provides a practical surface and connects the furniture arrangement',
-    Lighting: 'adds a softer layer of lighting and a welcoming atmosphere',
-    Beds: 'establishes a comfortable and restful focal point',
-    Storage: 'provides practical organization while complementing the layout'
-  };
-
-  const description = String(
-    result.analysis || 'Room analyzed.'
-  ).split(/(?<=[.!?])\s+/)
-    .filter(s => !/percentage|coordinate|boundary|floorStart|JSON/i.test(s))
-    .join(' ');
-
-  const explanation = placed.map(p =>
-    'The ' + p.name + ' ' +
-    (reasons[p.category] || 'complements the room') +
-    '.'
-  ).join(' ');
+  const reasons = validated.items.map(v => {
+    const p = catalog.find(p => p.id === v.id), ai = (result.items || []).find(i => Number(i?.id ?? i) === v.id);
+    return { id: p.id, name: p.name, reason: String(ai?.reason || '').slice(0, 200) };
+  });
 
   return {
     ...validated,
-    analysis:
-      description + ' ' +
-      explanation +
-      ' The selected furniture stays within your budget of EGP ' +
-      budget.toLocaleString('en-US') + '.' +
-      ' ' + validated.items.length +
-      ' products placed successfully.' +
-      ' Furniture positions are approximate and editable.'
+    reasons,
+    analysis: describe(result.summary || result.analysis) + ' Positions are approximate: drag any piece to adjust it.'
   };
 }

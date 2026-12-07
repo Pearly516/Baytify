@@ -70,3 +70,12 @@ main{min-height:calc(100vh - 190px)}
 .preview-stage{margin-inline:auto}
 .not-found{text-align:center;padding-top:110px}
 .not-found .lead-muted{margin-inline:auto}
+/* True-scale AI overlays: only the visible furniture takes clicks and shows the selection */
+.photo-furniture.true-scale{pointer-events:none}
+.photo-furniture.true-scale.selected,.photo-furniture.true-scale:focus-visible{outline:none}
+.photo-furniture .hit{position:absolute;pointer-events:auto;cursor:grab}
+.photo-furniture .hit:active{cursor:grabbing}
+.photo-furniture.true-scale.selected .hit{outline:1px dashed #1265b0;outline-offset:2px}
+.photo-furniture.true-scale:focus-visible .hit{outline:3px solid #ffac54;outline-offset:2px}
+.ai-reasons{margin:8px 0 0;padding-left:18px}
+.ai-reasons li{margin-top:3px}
