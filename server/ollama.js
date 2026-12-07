@@ -192,7 +192,7 @@ ${catalog.map(p => `- id ${p.id}: ${p.name} (${p.category}, ${p.style}): ${p.des
 
   // True-scale placement from the AI's room geometry. Falls back to the fixed layout below when the geometry is unusable.
   // Seats, bed size, dining chairs, budget and piece count are enforced here, not left to the AI.
-  const plan = planPicks(result.items, catalog, { people, roomType, budget, fullness });
+  const plan = planPicks(result.items, catalog, { people, roomType, budget, fullness, use, style });
   const tail = (plan.note ? ' ' + plan.note : '') + ' Positions are approximate: drag any piece to adjust it.';
   const room = scene(result, aspect, roomWidth);
   if (room) {

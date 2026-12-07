@@ -51,7 +51,8 @@ export function validateLayout(
 }
 
 const footprint = (p, at, rot) => { const { hw, hd } = half(p, rot); return { x1: at.X - hw, x2: at.X + hw, z1: at.Z - hd, z2: at.Z + hd } };
-const overlaps = (a, b, gap = 0.1) => a.x1 < b.x2 + gap && b.x1 < a.x2 + gap && a.z1 < b.z2 + gap && b.z1 < a.z2 + gap;
+// gz = space kept in front and behind (walkways); gx = space side by side (pieces along a wall may stand close)
+const overlaps = (a, b, gz = 0.1, gx = Math.min(gz, 0.1)) => a.x1 < b.x2 + gx && b.x1 < a.x2 + gx && a.z1 < b.z2 + gz && b.z1 < a.z2 + gz;
 
 // Floor areas to keep clear, in metres: in front of doors, existing furniture, and (for tall storage) below windows.
 // Beds and sofas may stand under a window, as they often do.
@@ -82,12 +83,13 @@ for (let dx = -3; dx <= 3; dx += 0.25) for (const dz of [0, -0.3, -0.6, -0.9, -1
 moves.sort((a, b) => Math.abs(a[0]) + 2 * Math.abs(a[1]) - Math.abs(b[0]) - 2 * Math.abs(b[1]));
 
 // What each setting means for the layout. pieces = most pieces besides dining chairs; gap = walking space in metres.
-export const FULLNESS = { Minimal: { pieces: 3, gap: 0.5 }, Balanced: { pieces: 5, gap: 0.35 }, 'Fully furnished': { pieces: 7, gap: 0.25 } };
+// min = fewest pieces; when the AI picks fewer, suitable ones are added.
+export const FULLNESS = { Minimal: { min: 2, pieces: 3, gap: 0.5 }, Balanced: { min: 3, pieces: 5, gap: 0.35 }, 'Fully furnished': { min: 5, pieces: 7, gap: 0.25 } };
 const DROP_FIRST = ['Lighting', 'Storage', 'Tables']; // cut these first when seats or the budget need room
 
 // Turn the AI's picks into a list that seats everyone and fits the budget and the number of pieces.
 // Returns the picks plus a note for the customer when the budget can't seat everyone.
-export function planPicks(list, catalog, { people = 2, roomType = 'Living room', budget, fullness = 'Balanced' }) {
+export function planPicks(list, catalog, { people = 2, roomType = 'Living room', budget, fullness = 'Balanced', use = 'Relaxing & TV', style }) {
   const byId = id => catalog.find(p => p.id === Number(id));
   let picks = (Array.isArray(list) ? list : []).filter(i => byId(i?.id));
   picks = picks.filter((i, n) => byId(i.id).category === 'Chairs' || picks.findIndex(j => Number(j.id) === Number(i.id)) === n);
@@ -129,8 +131,18 @@ export function planPicks(list, catalog, { people = 2, roomType = 'Living room',
     if (seats() < people) note = `This budget seats ${seats()} of ${people} people` + (chair ? `; about ${chair.price - (budget - cost())} EGP more adds another chair.` : '.');
     for (const i of picks) if (isSeat(i)) i.beside = true;
   }
+  // Top up a thin layout with pieces that suit the room and its main use, placed next to the main piece.
+  const want = { 'Working from home': [p => p.id === 9], Reading: [p => p.id === 6, p => p.category === 'Lighting'], 'Relaxing & TV': [p => p.id === 12], 'Entertaining guests': [p => p.category === 'Tables' && p.h < 50] }[use] || [];
+  const extras = [...want, ...{ Bedroom: [p => p.category === 'Lighting', p => p.category === 'Storage'], 'Dining room': [p => p.id === 12, p => p.category === 'Lighting'] }[roomType]
+    || [p => p.category === 'Tables' && p.h < 50, p => p.category === 'Lighting', p => p.category === 'Storage']];
+  const { min = 3, pieces: limit = 5 } = FULLNESS[fullness] || {};
+  for (const test of extras) {
+    if (picks.filter(i => !i.around).length >= min) break;
+    const p = catalog.filter(p => test(p) && !picks.some(i => Number(i.id) === p.id) && cost() + p.price <= budget)
+      .sort((a, b) => (b.style === style) - (a.style === style) || a.price - b.price)[0];
+    if (p) picks.push({ id: p.id, facing: 'camera', nextTo: true, reason: '' });
+  }
   // Respect "How full": drop decor until the piece count fits (dining chairs don't count).
-  const limit = FULLNESS[fullness]?.pieces ?? 5;
   for (const cat of DROP_FIRST) while (picks.filter(i => !i.around).length > limit) {
     const n = picks.findLastIndex(i => byId(i.id).category === cat && !byId(i.id).serves);
     if (n < 0) break;
@@ -157,7 +169,7 @@ export function placeInRoom(s, list, catalog, budget, obstacles, { maxPieces = 4
     .sort((a, b) => (b.p ? b.p.w * b.p.d : 0) - (a.p ? a.p.w * a.p.d : 0));
   for (const { i, p } of picks) {
     if (!p || (!i.around && items.filter(a => !a.around).length >= maxPieces) || (p.category !== 'Chairs' && items.some(a => a.id === p.id)) || total + p.price > budget) { rejected++; continue }
-    const table = i.around && placed.find(q => q.p.serves), main = i.beside && placed.find(q => q.p.seats >= 2);
+    const table = i.around && placed.find(q => q.p.serves), main = i.beside && placed.find(q => q.p.seats >= 2), host = i.nextTo && placed[0];
     let options;
     if (table) options = aroundTable(table, p);
     else {
@@ -167,7 +179,10 @@ export function placeInRoom(s, list, catalog, budget, obstacles, { maxPieces = 4
         ? [{ X: main.fp.x1 - p.w / 200 - 0.4, Z: main.fp.z1 - 0.4, rot: 270 }, { X: main.fp.x2 + p.w / 200 + 0.4, Z: main.fp.z1 - 0.4, rot: 90 }]
         : [Number.isFinite(px) && Number.isFinite(py)
           ? { ...toFloor(s, clamp(px, 0, 1000) / 1000 * s.aspect, clamp(py, 0, 1000) / 1000), rot }
-          : { X: (s.left + s.right) / 2, Z: s.back - 1, rot }];
+          : host // beside the main piece, lined up with its back edge
+            ? { X: host.fp.x1 - half(p, rot).hw - 0.15, Z: host.fp.z2 - half(p, rot).hd, rot }
+            : { X: (s.left + s.right) / 2, Z: s.back - 1, rot }];
+      if (host) starts.push({ X: host.fp.x2 + half(p, rot).hw + 0.15, Z: host.fp.z2 - half(p, rot).hd, rot });
       if (p.serves) { // a dining table needs room for chairs on every side
         const { hw, hd } = half(p, rot), room = 0.9;
         starts[0].Z = Math.min(starts[0].Z, s.back - hd - room);
@@ -176,12 +191,16 @@ export function placeInRoom(s, list, catalog, budget, obstacles, { maxPieces = 4
       options = moves.flatMap(([dx, dz]) => starts.map(o => ({ X: o.X + dx, Z: o.Z + dz, rot: o.rot })));
     }
     let spot = null;
-    for (const o of options) {
-      const at = fit(s, p, o.X, o.Z, o.rot);
-      if (!at) continue;
-      const fp = footprint(p, at, o.rot);
-      // a dining set may tuck together; everything else keeps the walking space
-      if (!blocked.some(r => (!r.tallOnly || (p.category === 'Storage' && p.h > 110)) && overlaps(fp, r, r.tallOnly ? 0 : table && r.set ? -0.15 : gap))) { spot = { ...at, rot: o.rot, fp }; break }
+    // Try with the preferred walking space first, then with the minimum, so spacing alone never drops a piece.
+    for (const g of [...new Set([gap, 0.1])]) {
+      for (const o of options) {
+        const at = fit(s, p, o.X, o.Z, o.rot);
+        if (!at) continue;
+        const fp = footprint(p, at, o.rot);
+        // a dining set may tuck together; everything else keeps the walking space
+        if (!blocked.some(r => (!r.tallOnly || (p.category === 'Storage' && p.h > 110)) && (table && r.set ? overlaps(fp, r, -0.15, -0.15) : overlaps(fp, r, r.tallOnly ? 0 : g)))) { spot = { ...at, rot: o.rot, fp }; break }
+      }
+      if (spot) break;
     }
     if (!spot) { rejected++; continue }
     blocked.push({ ...spot.fp, set: !!(table || p.serves) });
