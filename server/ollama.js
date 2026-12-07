@@ -198,6 +198,8 @@ All coordinates must use a scale from 0 to 100.
   }
 
   if (!response.ok) {
+    // Log the provider's reason (never the key) so failures can be diagnosed in host logs.
+    console.error('AI provider error', response.status, (await response.text?.().catch(() => ''))?.slice(0, 500));
     throw Object.assign(
       Error('AI service could not process the room.'),
       { status: 502 }
