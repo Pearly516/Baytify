@@ -201,6 +201,8 @@ ${catalog.map(p => `- id ${p.id}: ${p.name} (${p.category}, ${p.style}): ${p.des
     if (placed.items.length) return {
       ...placed,
       scene: room,
+      suggested: (Array.isArray(result.items) ? result.items : []).map(i => ({ id: Number(i?.id), point: i?.point, facing: i?.facing })), // what the AI asked for, before the checks
+      obstacles: result.obstacles,
       analysis: describe(result.summary) + tail
     };
   }
