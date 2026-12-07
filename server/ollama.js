@@ -151,7 +151,9 @@ All coordinates must use a scale from 0 to 100.
     // Hosted: free Gemini API. Local without a key: Ollama on this Mac.
     if (gemini) {
       const signal = AbortSignal.timeout(50000); // one budget for all attempts, under the 60 s function limit
-      for (const model of models) {
+      // Two rounds through the models, pausing before the second: busy spikes usually last seconds.
+      for (const [i, model] of [...models, ...models].entries()) {
+        if (i === models.length) await new Promise(r => setTimeout(r, 1500));
         response = await fetcher(
           `https://generativelanguage.googleapis.com/v1beta/models/${model.trim()}:generateContent`,
           {
