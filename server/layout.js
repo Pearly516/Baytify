@@ -90,8 +90,9 @@ export function placeInRoom(s, list, catalog, budget, obstacles) {
   for (const { i, p } of picks) {
     if (!p || items.length >= 4 || items.some(a => a.id === p.id) || total + p.price > budget) { rejected++; continue }
     const rot = { left: 90, right: 270 }[i.facing] ?? 0;
-    const start = Number.isFinite(i.x) && Number.isFinite(i.y)
-      ? toFloor(s, clamp(i.x, 0, 1000) / 1000 * s.aspect, clamp(i.y, 0, 1000) / 1000)
+    const [py, px] = Array.isArray(i.point) ? i.point : [];
+    const start = Number.isFinite(px) && Number.isFinite(py)
+      ? toFloor(s, clamp(px, 0, 1000) / 1000 * s.aspect, clamp(py, 0, 1000) / 1000)
       : { X: (s.left + s.right) / 2, Z: s.back - 1 };
     let spot = null;
     for (const [dx, dz] of moves) {

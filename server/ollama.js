@@ -45,19 +45,19 @@ Room type: ${roomType}. Preferred style: ${style}. Total budget: EGP ${budget}.
 Catalog (sizes are width x depth x height in cm):
 ${catalog.map(p => `- id ${p.id}: ${p.name} (${p.category}, ${p.style}): ${p.desc}; ${p.w} x ${p.d} x ${p.h} cm; EGP ${p.price}`).join('\n')}
 
-1. Room geometry. Image coordinates run 0-1000: x from the left edge, y from the top edge.
-- floor.backLeft, floor.backRight: where the back wall meets the floor, at its left and right corners.
-- floor.frontLeft, floor.frontRight: where the left and right walls' floor lines leave the image. If a side wall is hidden, extend its floor line toward the camera.
-- horizonY: the camera's eye level (where lines parallel to the floor converge).
-- backWallMeters: the back wall's width in metres, judged from doors (about 0.9 m wide, 2.1 m tall), windows and furniture.
-- obstacles: every door, window and existing piece of furniture, with box_2d = [ymin, xmin, ymax, xmax].
+1. Room geometry. Use normalized 0-1000 image coordinates: boxes are [ymin, xmin, ymax, xmax] and points are [y, x].
+- viewpoint: "eye level" if the photo was taken standing inside the room, "high or top-down" for a bird's-eye or cutaway view, "not a room" otherwise.
+- backWall: box_2d of the wall facing the camera. ymax = the line where it meets the FLOOR (the skirting board), ymin = the line where it meets the ceiling (0 if the ceiling is not visible), xmin and xmax = the two room corners.
+- leftFloorExit, rightFloorExit: the point where the left and right walls' floor lines (skirting boards) leave the image. If a side wall is hidden, extend the floor line toward the camera.
+- backWallMeters: the back wall's width in metres, judged from doors (about 0.9 m wide), windows and furniture.
+- obstacles: every door, window and existing piece of furniture, with box_2d.
 
 2. Choose 2-4 products that complete this room:
 - Don't add a category the room already has.
 - Stay within the total budget. Prefer the preferred style, and match the room's colours and materials.
 - Living room: a sofa first, then a coffee table, an accent chair and a floor lamp as the budget allows. Bedroom: a bed, then storage and a lamp. Dining room: a dining table, then a chair and a lamp.
 
-3. Place each product. x, y is the floor point under the product's centre.
+3. Place each product. point = [y, x] of the floor spot under the product's centre: it must be on the visible floor, below the backWall's ymax.
 - Sofas, beds and storage stand against a wall, usually the back wall, with free floor in front.
 - The coffee table stands about 45 cm in front of the sofa. Chairs stand beside the seating area and face it. The lamp stands beside the sofa or in a corner.
 - Never block a door. Keep tall pieces away from windows. Never place a product on existing furniture. Leave walking space.
@@ -67,19 +67,21 @@ ${catalog.map(p => `- id ${p.id}: ${p.name} (${p.category}, ${p.style}): ${p.des
 4. summary: 2-3 sentences (at most 60 words) to the customer about the room and the design idea. No coordinates or measurements.`;
 
   // Structured output: Gemini must return exactly this shape, with real catalog ids.
-  const pt = { type: 'OBJECT', properties: { x: { type: 'NUMBER' }, y: { type: 'NUMBER' } }, required: ['x', 'y'] };
+  const pt = { type: 'ARRAY', items: { type: 'NUMBER' } };
   const schema = {
     type: 'OBJECT',
     properties: {
-      floor: { type: 'OBJECT', properties: { backLeft: pt, backRight: pt, frontLeft: pt, frontRight: pt }, required: ['backLeft', 'backRight', 'frontLeft', 'frontRight'] },
-      horizonY: { type: 'NUMBER' },
+      viewpoint: { type: 'STRING', enum: ['eye level', 'high or top-down', 'not a room'] },
+      backWall: pt,
+      leftFloorExit: pt,
+      rightFloorExit: pt,
       backWallMeters: { type: 'NUMBER' },
       obstacles: { type: 'ARRAY', items: { type: 'OBJECT', properties: { label: { type: 'STRING', enum: ['door', 'window', 'furniture', 'other'] }, box_2d: { type: 'ARRAY', items: { type: 'NUMBER' } } }, required: ['label', 'box_2d'] } },
-      items: { type: 'ARRAY', items: { type: 'OBJECT', properties: { id: { type: 'STRING', enum: catalog.map(p => String(p.id)) }, x: { type: 'NUMBER' }, y: { type: 'NUMBER' }, facing: { type: 'STRING', enum: ['camera', 'left', 'right'] }, reason: { type: 'STRING' } }, required: ['id', 'x', 'y', 'facing', 'reason'] } },
+      items: { type: 'ARRAY', items: { type: 'OBJECT', properties: { id: { type: 'STRING', enum: catalog.map(p => String(p.id)) }, point: pt, facing: { type: 'STRING', enum: ['camera', 'left', 'right'] }, reason: { type: 'STRING' } }, required: ['id', 'point', 'facing', 'reason'] } },
       summary: { type: 'STRING' }
     },
-    required: ['floor', 'horizonY', 'backWallMeters', 'obstacles', 'items', 'summary'],
-    propertyOrdering: ['floor', 'horizonY', 'backWallMeters', 'obstacles', 'items', 'summary']
+    required: ['viewpoint', 'backWall', 'leftFloorExit', 'rightFloorExit', 'backWallMeters', 'obstacles', 'items', 'summary'],
+    propertyOrdering: ['viewpoint', 'backWall', 'leftFloorExit', 'rightFloorExit', 'backWallMeters', 'obstacles', 'items', 'summary']
   };
 
   let response;
@@ -197,7 +199,7 @@ ${catalog.map(p => `- id ${p.id}: ${p.name} (${p.category}, ${p.style}): ${p.des
   }
 
   const floor = clamp(
-    Number(result.floorStart) || ((result.floor?.backLeft?.y + result.floor?.backRight?.y) / 20) || 55, 42, 70
+    Number(result.floorStart) || Number(result.backWall?.[2]) / 10 || 55, 42, 70
   );
 
   const windowLeft = result.windowSide === 'left';

@@ -8,35 +8,37 @@ export const ANCHOR = 0.7;
 // Metres covered by one render: wide enough for the footprint, tall enough for the model seen from up to ~35° above.
 export const span = p => { const r = Math.hypot(p.w, p.d) / 200; return 1.05 * Math.max(2 * r, (p.h / 100 + 0.6 * r) / ANCHOR) };
 
-const point = (p, aspect) => p && Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x / 1000 * aspect, y: p.y / 1000 } : null;
+// Gemini's native point format is [y, x] on a 0–1000 scale.
+const point = (p, aspect) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) ? { x: clamp(p[1], 0, 1000) / 1000 * aspect, y: clamp(p[0], 0, 1000) / 1000 } : null;
 const intersect = (a, b, c, d) => {
   const den = (a.x - b.x) * (c.y - d.y) - (a.y - b.y) * (c.x - d.x);
   if (Math.abs(den) < 1e-9) return null;
   const t = ((a.x - c.x) * (c.y - d.y) - (a.y - c.y) * (c.x - d.x)) / den;
   return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
 };
+export const CEILING = 2.6; // metres, a typical ceiling
 
-// Build the scene from the AI's floor corners. Returns null when the geometry can't be trusted (caller falls back).
+// Build the scene from the AI's back-wall box. Returns null when the photo isn't an eye-level room view or the
+// geometry breaks physical rules (caller falls back to fixed positions).
 export function scene(g, aspect) {
-  const bl = point(g?.floor?.backLeft, aspect), br = point(g?.floor?.backRight, aspect);
-  const fl = point(g?.floor?.frontLeft, aspect), fr = point(g?.floor?.frontRight, aspect);
-  if (!bl || !br || br.x - bl.x < 0.05 * aspect) return null;
-  const backY = (bl.y + br.y) / 2;
-  // The side walls' floor lines meet at the vanishing point; its height is the horizon (camera eye level).
-  const meters = clamp(Number(g?.backWallMeters) || 4, 2, 12), m = (br.x - bl.x) / meters; // image units per metre at the back wall
-  // The horizon sits at camera height above the floor. Use the side walls' vanishing point, else the AI's horizon;
-  // if neither gives a plausible camera height (0.6–2.5 m), assume a phone held at 1.4 m.
-  let v = fl && fr ? intersect(bl, fl, br, fr) : null;
-  if (!v || v.x < -aspect || v.x > 2 * aspect) v = { x: aspect / 2, y: Number(g?.horizonY) / 1000 };
-  const height = (backY - v.y) / m;
-  if (!(height >= 0.6 && height <= 2.5)) v.y = backY - 1.4 * m;
-  const k = m / (backY - v.y); // image units per metre at row Y = k * (Y - vy)
-  const f = 0.85 * aspect;                        // focal length, about a 60° field of view (phone camera)
+  const b = g?.backWall;
+  if (g?.viewpoint !== 'eye level' || !Array.isArray(b) || b.length !== 4 || !b.every(Number.isFinite)) return null;
+  const [ymin, xmin, ymax, xmax] = b.map(v => clamp(v, 0, 1000) / 1000);
+  const x1 = xmin * aspect, x2 = xmax * aspect, floorY = ymax, ceilY = ymin > 0.02 ? ymin : null;
+  if (x2 - x1 < 0.05 * aspect || floorY < 0.25 || (ceilY !== null && floorY - ceilY < 0.05)) return null;
+  // Image units per metre at the back wall: from the wall's height when the ceiling is visible, else from its estimated width.
+  const m = ceilY !== null ? (floorY - ceilY) / CEILING : (x2 - x1) / clamp(Number(g?.backWallMeters) || 4, 2, 12);
+  // The camera's eye level (horizon) is where the side walls' floor lines meet. It must lie between floor and ceiling;
+  // otherwise assume a phone held 1.4 m up.
+  const fl = point(g?.leftFloorExit, aspect), fr = point(g?.rightFloorExit, aspect);
+  let v = fl && fr ? intersect({ x: x1, y: floorY }, fl, { x: x2, y: floorY }, fr) : null;
+  const height = v ? (floorY - v.y) / m : NaN;
+  if (!(height >= 0.6 && height <= (ceilY !== null ? CEILING - 0.3 : 2.5))) v = { x: v && v.x > x1 && v.x < x2 ? v.x : (x1 + x2) / 2, y: floorY - 1.4 * m };
+  const f = 0.85 * aspect;                 // focal length, about a 60° field of view (phone camera)
   return {
-    aspect, vx: v.x, vy: v.y, k, f,
-    left: (bl.x - v.x) / (k * (bl.y - v.y)),      // side walls are at a constant X in metres
-    right: (br.x - v.x) / (k * (br.y - v.y)),
-    back: f / (k * (backY - v.y))                 // back wall distance in metres
+    aspect, vx: v.x, vy: v.y, k: m / (floorY - v.y), f,
+    left: (x1 - v.x) / m, right: (x2 - v.x) / m, // side walls are at a constant X in metres
+    back: f / m                                // back wall distance in metres
   };
 }
 
