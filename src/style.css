@@ -46,3 +46,27 @@
   width: 100%;
   height: 100%;
 }
+/* Polish pass: saved-designs panel, view toggle, 404 */
+main{min-height:calc(100vh - 190px)}
+.save-panel h3{margin:0 0 6px}
+.budget-panel .save-panel{padding-bottom:20px;margin-bottom:22px;border-bottom:1px solid #e3e9ee}
+.premium-sidebar .save-panel{padding:21px;border-bottom:1px solid #e6eaed}
+.save-panel .field{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;margin-bottom:12px}
+.save-panel .form-control{font-size:14px;padding:9px 12px;border:1px solid #d8e0e7;border-radius:8px;font-weight:400}
+.save-panel .actions{gap:8px}
+.signed-in{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.signed-in b{color:#2a3946;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.link-button{border:0;background:none;padding:0;color:var(--blue);font-weight:700;font-size:inherit}
+.link-button:hover{text-decoration:underline}
+.saved-list{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.saved-list li{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px}
+.saved-list li.current{border-color:#91b7d5;background:#eaf3fb}
+.saved-list span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.save-msg{font-size:12px;margin:10px 0 0}
+.save-msg.ok{color:#1f7a4d}
+.save-msg.err{color:#c8372d}
+.btn-outline-primary.active,.btn-outline-primary:active{background:var(--blue);border-color:var(--blue);color:#fff}
+.room-canvas-v2{margin-inline:auto}
+.preview-stage{margin-inline:auto}
+.not-found{text-align:center;padding-top:110px}
+.not-found .lead-muted{margin-inline:auto}
