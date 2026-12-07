@@ -23,14 +23,14 @@ export function scene(g, aspect) {
   if (!bl || !br || br.x - bl.x < 0.05 * aspect) return null;
   const backY = (bl.y + br.y) / 2;
   // The side walls' floor lines meet at the vanishing point; its height is the horizon (camera eye level).
+  const meters = clamp(Number(g?.backWallMeters) || 4, 2, 12), m = (br.x - bl.x) / meters; // image units per metre at the back wall
+  // The horizon sits at camera height above the floor. Use the side walls' vanishing point, else the AI's horizon;
+  // if neither gives a plausible camera height (0.6–2.5 m), assume a phone held at 1.4 m.
   let v = fl && fr ? intersect(bl, fl, br, fr) : null;
-  if (!v || v.y > backY - 0.02 || v.y < -1.5 || v.x < -aspect || v.x > 2 * aspect) {
-    const h = Number(g?.horizonY) / 1000;
-    if (!(h < backY - 0.02 && h > -1)) return null;
-    v = { x: aspect / 2, y: h };
-  }
-  const meters = clamp(Number(g?.backWallMeters) || 4, 2, 12);
-  const k = (br.x - bl.x) / meters / (backY - v.y); // image units per metre at row Y = k * (Y - vy)
+  if (!v || v.x < -aspect || v.x > 2 * aspect) v = { x: aspect / 2, y: Number(g?.horizonY) / 1000 };
+  const height = (backY - v.y) / m;
+  if (!(height >= 0.6 && height <= 2.5)) v.y = backY - 1.4 * m;
+  const k = m / (backY - v.y); // image units per metre at row Y = k * (Y - vy)
   const f = 0.85 * aspect;                        // focal length, about a 60° field of view (phone camera)
   return {
     aspect, vx: v.x, vy: v.y, k, f,
