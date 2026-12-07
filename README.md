@@ -2,7 +2,7 @@
 
 **Your space. Your style.** Baytify is a university prototype of a furniture marketplace and room-design tool. Users browse a sample catalog from four fictional Egyptian brands, plan a room in 3D, place furniture over a photo or live camera view, and ask an AI assistant to suggest and arrange furniture within a budget.
 
-> Live demo: _added after deployment_ · Milestone 1: see the first commit in this repository's history.
+> **Live demo:** https://baytify-9bhj.vercel.app · Milestone 1: see the first commit in this repository's history.
 
 ## Features
 
