@@ -53,7 +53,8 @@ export function validateLayout(
 const footprint = (p, at, rot) => { const { hw, hd } = half(p, rot); return { x1: at.X - hw, x2: at.X + hw, z1: at.Z - hd, z2: at.Z + hd } };
 const overlaps = (a, b, gap = 0.1) => a.x1 < b.x2 + gap && b.x1 < a.x2 + gap && a.z1 < b.z2 + gap && b.z1 < a.z2 + gap;
 
-// Floor areas to keep clear, in metres: in front of doors, existing furniture, and (for tall pieces) below windows.
+// Floor areas to keep clear, in metres: in front of doors, existing furniture, and (for tall storage) below windows.
+// Beds and sofas may stand under a window, as they often do.
 export function keepOut(s, obstacles = []) {
   const rects = [];
   for (const o of Array.isArray(obstacles) ? obstacles : []) {
@@ -97,7 +98,7 @@ export function placeInRoom(s, list, catalog, budget, obstacles) {
     let spot = null;
     for (const [dx, dz] of moves) {
       const at = fit(s, p, start.X + dx, start.Z + dz, rot);
-      if (at && !blocked.some(r => (!r.tallOnly || p.h > 110) && overlaps(footprint(p, at, rot), r))) { spot = at; break }
+      if (at && !blocked.some(r => (!r.tallOnly || (p.category === 'Storage' && p.h > 110)) && overlaps(footprint(p, at, rot), r))) { spot = at; break }
     }
     if (!spot) { rejected++; continue }
     blocked.push(footprint(p, spot, rot));
