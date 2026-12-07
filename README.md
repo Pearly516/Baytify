@@ -1,58 +1,131 @@
-# Baytify — Milestone 1 (redesigned)
+# Baytify — Milestone 2
 
-A responsive React + Vite furniture marketplace and room-design prototype.
+**Your space. Your style.** Baytify is a university prototype of a furniture marketplace and room-design tool. Users browse a sample catalog from four fictional Egyptian brands, plan a room in 3D, place furniture over a photo or live camera view, and ask an AI assistant to suggest and arrange furniture within a budget.
 
-## Start the app
+> Live demo: _added after deployment_ · Milestone 1: see the first commit in this repository's history.
 
-Requires Node.js 18+ and npm.
+## Features
+
+| Page | Route | What it does |
+|---|---|---|
+| Home | `/` | Featured products and brands |
+| Shop by Brand | `/shop` | Filterable sample catalog (`?brand=noura` etc.) |
+| Room Planner | `/planner` | Scaled room (2–15 m per side), orbitable 3D view and drag-and-drop editor, live EGP budget |
+| Premium Studio | `/premium` | Camera or uploaded photo, manual furniture overlays, **AI "Suggest & place furniture"**, rule-based baseline |
+| Plans | `/plans` | Free and proposed Premium plans (illustrative pricing) |
+
+Milestone 2 adds:
+- **Accounts:** register and log in with bcrypt-hashed passwords and a JWT session (1 hour).
+- **Saved designs:** create, list, update and delete planner and premium designs, stored per user in PostgreSQL. Another user's designs return 404.
+- **AI recommendations:** a vision model analyzes the room photo and picks up to four catalog products within the budget. The server validates every item (real catalog ID, budget, bounds) before placing it.
+- **3D catalog:** 16 original fictional furniture models (GLB) with pre-rendered angle images as a fallback.
+
+## Tech stack
+
+- **Frontend:** React 18, Vite 5, React Router, Bootstrap 5, three.js, lucide-react
+- **Backend:** Node.js 20+, Express 4, `pg`, bcryptjs, jsonwebtoken
+- **Database:** PostgreSQL (schema in `server/schema.sql`, created automatically on startup)
+- **AI:** Google Gemini API (free tier) when `GEMINI_API_KEY` is set; otherwise local [Ollama](https://ollama.com) with `qwen2.5vl:3b`
+- **Hosting (free tiers):** Vercel (frontend), Render (API), Neon (PostgreSQL)
+
+```
+Browser (React, Vercel) ──HTTPS/JSON──▶ Express API (Render) ──▶ PostgreSQL (Neon)
+                                               └──────────▶ Gemini API (or local Ollama)
+```
+
+## Project structure
+
+```
+src/
+  pages/        Home, Shop, Planner, Premium, Plans
+  components/   ProductCard, ProductPreview, Room3D, FurnitureShape, SaveDesign
+  data/         products.js (fictional catalog, shared with the server)
+  api.js        fetch wrapper (adds the bearer token)
+server/
+  index.js      Express app: auth, designs CRUD, products, AI endpoint
+  ollama.js     AI call (Gemini or Ollama) + furniture placement
+  layout.js     layout validation (catalog IDs, budget, bounds, angles)
+  schema.sql    users and designs tables
+  *.test.js     unit tests · api-smoke.js live API test
+public/furniture/  GLB models and rendered images
+tools/          Python (VTK, trimesh) scripts that generate the models and renders
+```
+
+## Run locally
+
+Requires Node.js 20+ and a PostgreSQL database. A free [Neon](https://neon.tech) database works, so you don't need to install Postgres.
 
 ```bash
 npm install
-npm run dev
+cp .env.example .env      # then fill in the values below
+npm run server            # API on http://localhost:3001
+npm run dev               # app on http://localhost:5173 (second terminal)
 ```
 
-Open the localhost URL printed by Vite (usually http://localhost:5173). Do not double-click index.html.
+| Variable | Used by | Value |
+|---|---|---|
+| `DATABASE_URL` | API | PostgreSQL connection string (Neon: include `?sslmode=require`) |
+| `JWT_SECRET` | API | 32+ random characters: `openssl rand -hex 32` |
+| `FRONTEND_ORIGIN` | API | Exact frontend URL allowed by CORS, e.g. `http://localhost:5173` |
+| `GEMINI_API_KEY` | API | Free key from [Google AI Studio](https://aistudio.google.com/apikey). Leave empty to use local Ollama |
+| `GEMINI_MODEL` | API | Optional, default `gemini-flash-latest` |
+| `HOST` | API | `0.0.0.0` on a host; leave empty locally (loopback only) |
+| `PORT` | API | Default `3001` (hosts set this themselves) |
+| `VITE_API_URL` | Frontend build | API base URL, e.g. `http://localhost:3001/api` |
 
-Build: `npm run build` · Preview: `npm run preview`.
+Never commit `.env`; it is listed in `.gitignore`.
 
-## Pages and routes
+## Deploy (free)
 
-- `/` Home, featured products, brands
-- `/shop` Shop by Brand, filters and sample catalog (`?brand=noura` etc.)
-- `/planner` Scaled 2D room planner, drag/drop, rotate, remove, EGP budget
-- `/premium` Camera or uploaded photo + manual overlays or automatic suggested layouts
-- `/plans` Free and proposed Premium plans (EGP 199/month illustrative)
+1. **Neon:** create a project and copy its connection string.
+2. **Render:** New Web Service from this repo. Build `npm install`, start `npm run server`. Set `DATABASE_URL`, `JWT_SECRET` (a new one), `GEMINI_API_KEY`, `HOST=0.0.0.0`, `FRONTEND_ORIGIN`.
+3. **Vercel:** import this repo (framework: Vite). Set `VITE_API_URL=https://<api>.onrender.com/api`. `vercel.json` makes page refreshes work.
+4. Set Render's `FRONTEND_ORIGIN` to the Vercel URL (no trailing slash) and redeploy.
 
-## Reusable components
+Free-tier notes: Render sleeps after about 15 minutes idle, so the first request then takes 30–50 seconds. Gemini's free tier has a daily request quota.
 
-`ProductCard`, `FurnitureShape` plus reusable brand tiles, navigation and other view structures. React state controls forms, filters, drag/drop, and status messages.
+## API
 
-## Data and limitations — important
+All endpoints use JSON. 🔒 means `Authorization: Bearer <token>` is required.
 
-**All four brands (Noura Living, Oak & Olive, Casa Cairo, Atelier Nine) are fictional. All 16 products, names, sizes and prices are fictional demonstration records.** Photos use illustrative Unsplash images served over the internet; they do not depict the exact listed fictional product. An internet connection is required for photographs to load. No retailer endorsement or live prices are implied.
+| Method | Path | Body | Responses |
+|---|---|---|---|
+| POST | `/api/auth/register` | `{email, password}` (8–72 bytes) | 201 · 400 · 409 |
+| POST | `/api/auth/login` | `{email, password}` | 200 `{token}` · 401 |
+| GET | `/api/products` | — | 200 catalog |
+| GET 🔒 | `/api/designs` | — | 200 array |
+| GET 🔒 | `/api/designs/:id` | — | 200 · 404 |
+| POST 🔒 | `/api/designs` | `{name, data:{mode:"planner", room:{w:4,l:5}, items:[]}}` | 201 · 400 |
+| PUT 🔒 | `/api/designs/:id` | same as POST | 200 · 400 · 404 |
+| DELETE 🔒 | `/api/designs/:id` | — | 200 · 404 |
+| POST 🔒 | `/api/ai/recommend` | `{image: JPEG data URL, budget ≥ 1000, style, roomType, aspect}` | 200 `{items,total,rejected,analysis}` · 400 · 502 · 503 |
 
-**2D planner:** furniture has proportional width/depth footprints, stylized top-down illustrations, drag/rotate/delete and a budget summary. No collision detection, door/window geometry, perspective or exact manufacturer rendering.
+## Tests
 
-**Premium:** camera access uses browser `getUserMedia` (requires user permission and HTTPS or localhost). Photo mode accepts images under 10 MB. Both modes let users drag/resize/rotate illustrated furniture overlays. Auto-design is deterministic rule-based selection and editable overlay placement; **not an actual AI model**. It does not map room geometry, preserve perspective, track the camera, understand depth, or perform true AR. No photo/video is uploaded to a server. No video recording occurs. The camera stops when switching away or leaving the page.
+```bash
+npm test                                           # unit tests (AI calls are mocked)
+API_URL=http://localhost:3001/api node server/api-smoke.js   # live API: CRUD, invalid input, cross-account access
+```
 
-**Subscription:** EGP 199/month is a hypothetical business-model assumption. No payment system, authentication or database exists yet. Local state resets on refresh. Backend integration is deferred to Milestone 2.
+The latest unit test output is in `TEST_RESULTS.txt`. `api-smoke.js` creates two test accounts.
 
-## Acceptance checklist
+### Manual acceptance checklist
+1. Register two accounts and log in.
+2. Room Planner: create a 4 m × 5 m room, add, drag, rotate and remove furniture, then save. Reload the page and confirm the design is still there.
+3. Update and delete the design. As the second account, confirm the first account's design is not accessible.
+4. Try to save with an empty name and confirm it shows an error.
+5. Premium Studio: upload a room photo, click **Suggest & place furniture**, and confirm the items stay within budget. Compare with the rule-based baseline.
+6. Camera: allow it and confirm it works, then deny it and confirm a clear error appears.
+7. Check layouts at 375 px, 768 px and 1440 px wide.
 
-1. Navigate Home → Shop → choose brand → select `Plan it` → Room Planner.
-2. Enter 4m × 5m and create room. Invalid values outside 2–15m show an error.
-3. Add, drag, rotate, remove products; verify EGP budget updates.
-4. In Premium Studio upload a photo; add furniture, drag and resize; use auto-design with a valid budget.
-5. Test camera on localhost, allow camera permission, stop camera when done. Some desktops have no camera.
-6. Inspect at 375px, 768px and 1440px widths; take screenshots for submission.
+## Data and limitations
 
-## Main database entities planned
-
-Store, FurnitureProduct, User, RoomDesign, DesignItem. No live backend in Milestone 1.
+- **All brands (Noura Living, Oak & Olive, Casa Cairo, Atelier Nine), products, sizes and prices are fictional.** The 3D models are original stylized designs, not scans of real products.
+- **AI placement is approximate.** The photo overlay works in screen space, not metric AR; it has no depth, perspective or physical collision detection. All positions are editable.
+- **Privacy:** room photos are sent to the AI provider for analysis and are not stored by Baytify. Inputs to the Gemini free tier may be used by Google, so use non-sensitive photos only. Photo backgrounds are not saved with designs.
+- **Sessions:** tokens expire after 1 hour. Logout clears the browser session but does not revoke tokens.
+- **No payments.** Premium pricing (EGP 199/month) is a hypothetical business-model assumption.
 
 ## Team members
 
 Names, student IDs and responsibilities: TO BE PROVIDED.
-
-## Logo placement
-The simple Baytify. wordmark remains in the top-left navigation bar. The original illustrated Baytify logo is displayed in the large homepage hero image area, matching the initial version.

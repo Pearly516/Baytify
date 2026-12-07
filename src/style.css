@@ -2,13 +2,47 @@
 /* Stylized furniture from above: fabric seams, cushions, wood surfaces and shadows. */
 .furniture-shape{position:relative;width:100%;height:100%;border-radius:8px;filter:drop-shadow(1px 3px 3px #0004);background:var(--fabric);overflow:hidden;border:2px solid #0000001a}.furniture-shape>div{position:absolute;box-sizing:border-box}.sofa-back{left:5%;top:4%;width:90%;height:23%;background:linear-gradient(#ffffff5a,#00000014),var(--fabric);border-radius:9px;border:1px solid #0002}.sofa-seat{top:30%;height:62%;background:linear-gradient(135deg,#ffffff55,#0000000c),var(--fabric);border-radius:8px;border:1px solid #0002}.sofa-seat.one{left:10%;width:26%}.sofa-seat.two{left:37%;width:26%}.sofa-seat.three{left:64%;width:26%}.sofa-arm{top:12%;height:80%;width:10%;border-radius:9px;background:linear-gradient(90deg,#0002,#fff5),var(--fabric);border:1px solid #0002}.sofa-arm.left,.chair-arm.left{left:0}.sofa-arm.right,.chair-arm.right{right:0}.chair-back{left:8%;top:4%;width:84%;height:27%;background:linear-gradient(#fff6,#0001),var(--fabric);border-radius:20px 20px 8px 8px;border:1px solid #0002}.chair-seat{left:18%;top:27%;width:64%;height:63%;border-radius:12px;background:linear-gradient(140deg,#fff6,#0001),var(--fabric);border:1px solid #0002}.chair-arm{top:23%;height:66%;width:15%;border-radius:10px;background:var(--fabric);border:1px solid #0002}.bed-head{top:1%;left:3%;width:94%;height:17%;background:#796d63;border-radius:5px}.bed-mattress{top:16%;left:5%;width:90%;height:81%;background:linear-gradient(135deg,#f3eee7,#c9c2b9);border-radius:6px;border:3px solid #eee}.pillow{top:22%;width:36%;height:19%;background:#f9f8f4;border-radius:8px;box-shadow:1px 3px 4px #0002}.pillow.left{left:12%}.pillow.right{right:12%}.bed-throw{top:58%;left:7%;width:86%;height:35%;background:linear-gradient(140deg,#ffffff44,#00000016),var(--fabric);border-radius:3px}.table-top{inset:5%;background:repeating-linear-gradient(90deg,#ffffff17 0 4px,#0000000a 4px 6px),var(--fabric);border-radius:12px;border:5px solid #00000012}.table-decoration{left:44%;top:40%;width:13%;height:20%;background:#e6e2d7;border-radius:50%;box-shadow:2px 2px 2px #0003}.storage-frame{inset:4%;background:repeating-linear-gradient(90deg,#ffffff12 0 10px,#0000000a 11px 13px),var(--fabric);border:5px solid #0002;border-radius:3px}.storage-line{left:49%;top:7%;width:2%;height:86%;background:#0003}.storage-handle{left:45%;top:45%;width:10%;height:7%;border-radius:5px;background:#d5c6a5}.lamp-base{inset:20%;border-radius:50%;background:#615e57}.lamp-shade{inset:8%;border-radius:50%;background:radial-gradient(circle,#fff3d2 0 28%,#c9a16c 35%,#d9bc8e 70%);border:3px solid #a88a64}.photo-shape{border-color:#ffffff5c}
 @media(max-width:1100px){.product-grid,.feature-grid,.mini-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.brand-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shop-brand-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.premium-layout{grid-template-columns:minmax(0,1fr) 300px}.hero-grid{gap:25px}}@media(max-width:800px){.header-inner{height:75px}.logo-link img{height:57px;width:120px}.mobile-menu{display:block}.nav-links{display:none;position:absolute;left:0;right:0;top:74px;background:white;flex-direction:column;align-items:stretch;gap:0;padding:12px 25px 22px;border-bottom:1px solid #ddd;box-shadow:0 15px 25px #0001}.nav-links.open{display:flex}.nav-links a{padding:12px}.hero-grid{grid-template-columns:1fr;min-height:0}.hero-photo{height:310px}.planner-layout,.premium-layout{grid-template-columns:1fr}.budget-panel{order:2}.preview-stage{height:430px}.section{padding-top:42px}.shop-brand-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.product-grid,.mini-product-grid,.feature-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product-image{height:145px}.product-info{padding:10px}.product-info h3{font-size:.93rem}.product-bottom{align-items:flex-start;flex-direction:column}.brand-grid{gap:10px}.brand-tile{padding:14px;min-height:190px}.shop-brand-grid .brand-tile{min-height:155px}.brand-tile h3{font-size:1rem}.brand-monogram{width:48px;height:48px;font-size:19px}.catalog-tools{align-items:stretch}.catalog-tools label{flex:1}.catalog-tools .search-box{flex-basis:100%}.section-heading{align-items:start}.section-heading .text-link{font-size:12px}.room-stage{min-height:270px}.room-canvas-v2{min-height:225px}.dimension-form label{min-width:95px}.preview-stage{height:345px}.premium-mode-tabs button{padding:11px;font-size:13px}.plan-cards{grid-template-columns:1fr}.plan-card{padding:25px}.mini-product img{width:40px;height:45px}.mini-product svg{display:none}.hero-photo{height:250px}}
+.furniture-render{width:100%;height:100%;object-fit:fill;display:block;pointer-events:none;user-select:none}.photo-furniture{aspect-ratio:1;filter:drop-shadow(2px 5px 4px #0005)}.photo-furniture .furniture-render{object-fit:contain}.room-3d{height:420px;width:100%;overflow:hidden;border-radius:8px}.room-3d canvas{display:block;touch-action:none}.product-image img{object-fit:contain!important;background:#f5f2ed}.mini-product img,.premium-product img{object-fit:contain!important}.room-canvas-v2{box-sizing:content-box;min-height:0;max-height:none}.preview-stage{isolation:isolate}.room-background{object-fit:contain}@media(max-width:600px){.room-3d{height:320px}}
+.model-preview{position:relative;width:100%;height:100%;pointer-events:none}.model-preview img,.model-preview canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.model-preview canvas{opacity:0;background:transparent}.model-preview:has(canvas[style*="opacity: 1"]) img{visibility:hidden}
+/* Premium Studio furniture corrections */
 
-/* Compact wordmark restored from the original Baytify header */
-.logo-link{display:inline-flex;align-items:center;flex-shrink:0;text-decoration:none}
-.brand-wordmark{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-weight:850;font-size:30px;line-height:1;letter-spacing:-.075em;color:#1954aa}
-.brand-dot{color:#98a3b1}
-@media(max-width:800px){.brand-wordmark{font-size:27px}}
+.preview-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+}
 
-/* Original illustrated Baytify logo restored to the homepage hero; wordmark remains in navbar. */
-.hero-original-logo{background:#e6e5e2;box-shadow:none;display:flex;align-items:center;justify-content:center}
-.hero-original-logo>img{object-fit:contain;width:100%;height:100%}
+.photo-furniture {
+  position: absolute;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  touch-action: none;
+  filter: drop-shadow(1px 4px 3px #0003);
+}
+
+.photo-furniture .model-preview {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.photo-furniture img,
+.photo-furniture canvas {
+  object-fit: contain;
+  background: transparent;
+  pointer-events: none;
+}
+
+.photo-furniture.selected {
+  outline: 1px dashed #1265b0;
+  outline-offset: 2px;
+}
+
+.room-background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}

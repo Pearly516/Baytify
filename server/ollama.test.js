@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {recommend} from './ollama.js';import {products} from '../src/data/products.js';
+const input={image:'data:image/jpeg;base64,YQ==',budget:30000,style:'Modern',roomType:'Living room',aspect:1.5};
+const ai={analysis:'Bright room.',floorStart:55,windowSide:'none',items:[{id:1},{id:999}]};
+const check=r=>{assert.deepEqual(r.items.map(i=>i.id),[1]);assert.equal(r.total,18900)};
+test('local Ollama payload and validated result',async()=>{delete process.env.GEMINI_API_KEY;check(await recommend(input,products,async(url,opts)=>{assert.equal(url,'http://127.0.0.1:11434/api/generate');const b=JSON.parse(opts.body);assert.equal(b.model,'qwen2.5vl:3b');assert.deepEqual(b.images,['YQ==']);return {ok:true,json:async()=>({response:JSON.stringify(ai)})}}))});
+test('Gemini payload and validated result',async()=>{process.env.GEMINI_API_KEY='test-key';try{check(await recommend(input,products,async(url,opts)=>{assert.match(url,/generativelanguage\.googleapis\.com\/v1beta\/models\/.+:generateContent$/);assert.equal(opts.headers['x-goog-api-key'],'test-key');const b=JSON.parse(opts.body);assert.deepEqual(b.contents[0].parts[1],{inline_data:{mime_type:'image/jpeg',data:'YQ=='}});return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify(ai)}]}}]})}}))}finally{delete process.env.GEMINI_API_KEY}});
+test('unavailable AI returns explicit error',async()=>{await assert.rejects(recommend(input,products,async()=>{throw Error('offline')}),{status:503})});
+test('invalid AI output rejected',async()=>{await assert.rejects(recommend(input,products,async()=>({ok:true,json:async()=>({response:'bad'})})),{status:502})});

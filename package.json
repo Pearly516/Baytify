@@ -1,1 +1,30 @@
-{"name":"baytify","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"vite --host 0.0.0.0","build":"vite build","preview":"vite preview --host 0.0.0.0"},"dependencies":{"@vitejs/plugin-react":"^4.3.4","vite":"^5.4.15","react":"^18.3.1","react-dom":"^18.3.1","react-router-dom":"^6.30.0","lucide-react":"^0.468.0","bootstrap":"^5.3.3"},"devDependencies":{}}
+{
+  "name": "baytify",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "server": "node server/index.js",
+    "test": "node --test server/layout.test.js server/ollama.test.js"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.15",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.0",
+    "lucide-react": "^0.468.0",
+    "bootstrap": "^5.3.3",
+    "express": "^4.21.2",
+    "cors": "^2.8.5",
+    "pg": "^8.13.1",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "dotenv": "^16.4.7",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {}
+}

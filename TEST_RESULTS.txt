@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: valid item and angle normalization
+ok 1 - valid item and angle normalization
+  ---
+  duration_ms: 1.60725
+  type: 'test'
+  ...
+# Subtest: reject unknown, budget, boundary and overlapping items
+ok 2 - reject unknown, budget, boundary and overlapping items
+  ---
+  duration_ms: 0.118333
+  type: 'test'
+  ...
+# Subtest: accept distinct items
+ok 3 - accept distinct items
+  ---
+  duration_ms: 0.164333
+  type: 'test'
+  ...
+# Subtest: local Ollama payload and validated result
+ok 4 - local Ollama payload and validated result
+  ---
+  duration_ms: 14.063791
+  type: 'test'
+  ...
+# Subtest: Gemini payload and validated result
+ok 5 - Gemini payload and validated result
+  ---
+  duration_ms: 0.524083
+  type: 'test'
+  ...
+# Subtest: unavailable AI returns explicit error
+ok 6 - unavailable AI returns explicit error
+  ---
+  duration_ms: 0.442417
+  type: 'test'
+  ...
+# Subtest: invalid AI output rejected
+ok 7 - invalid AI output rejected
+  ---
+  duration_ms: 0.22075
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 114.937875
