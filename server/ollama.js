@@ -143,31 +143,42 @@ All coordinates must use a scale from 0 to 100.
   let response;
   const gemini = process.env.GEMINI_API_KEY;
 
+  // Free Gemini models are often "high demand" (503) or rate-limited (429): try the next model.
+  const models = (process.env.GEMINI_MODEL || 'gemini-flash-latest,gemini-flash-lite-latest').split(',');
+  const busy = s => s === 429 || s === 503;
+
   try {
     // Hosted: free Gemini API. Local without a key: Ollama on this Mac.
-    response = gemini ? await fetcher(
-      `https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-flash-latest'}:generateContent`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': gemini
-        },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: 'image/jpeg', data: image.split(',')[1] } }
-            ]
-          }],
-          generationConfig: {
-            temperature: 0,
-            responseMimeType: 'application/json'
+    if (gemini) {
+      const signal = AbortSignal.timeout(50000); // one budget for all attempts, under the 60 s function limit
+      for (const model of models) {
+        response = await fetcher(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model.trim()}:generateContent`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': gemini
+            },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: 'image/jpeg', data: image.split(',')[1] } }
+                ]
+              }],
+              generationConfig: {
+                temperature: 0,
+                responseMimeType: 'application/json'
+              }
+            }),
+            signal
           }
-        }),
-        signal: AbortSignal.timeout(50000)
+        );
+        if (!busy(response.status)) break;
+        console.error('AI model busy, trying next', model, response.status);
       }
-    ) : await fetcher(
+    } else response = await fetcher(
       'http://127.0.0.1:11434/api/generate',
       {
         method: 'POST',
@@ -200,10 +211,9 @@ All coordinates must use a scale from 0 to 100.
   if (!response.ok) {
     // Log the provider's reason (never the key) so failures can be diagnosed in host logs.
     console.error('AI provider error', response.status, (await response.text?.().catch(() => ''))?.slice(0, 500));
-    throw Object.assign(
-      Error('AI service could not process the room.'),
-      { status: 502 }
-    );
+    throw busy(response.status)
+      ? Object.assign(Error('The AI is busy right now. Please try again in a minute, or use the rule-based suggestion.'), { status: 503 })
+      : Object.assign(Error('AI service could not process the room.'), { status: 502 });
   }
 
   let result;
