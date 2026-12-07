@@ -17,8 +17,8 @@
 Milestone 2 adds:
 - **Accounts:** register and log in with bcrypt-hashed passwords and a JWT session (1 hour).
 - **Saved designs:** create, list, update and delete planner and premium designs, stored per user in PostgreSQL. Another user's designs return 404.
-- **AI recommendations:** a vision model measures the room in the photo (floor corners, wall width, doors, windows, existing furniture) and picks and places up to four catalog products within the budget. The server checks every item (real catalog ID, budget, no overlaps, doors kept clear) and draws it at real size from the photo's perspective.
-- **3D catalog:** 16 original fictional furniture models (GLB) with pre-rendered angle images as a fallback.
+- **AI recommendations:** a vision model measures the room in the photo (floor corners, wall width, doors, windows, existing furniture) and picks and places up to four catalog products within the budget. The server checks every item (real catalog ID, budget, no overlaps, doors kept clear) and draws it at real size from the photo's perspective. Room settings (number of people, main use, how full, kids or pets, measured room width, notes) shape the choice, and the server makes sure everyone has a seat, the bed fits, and dining chairs go around the table, or says honestly when the budget can't.
+- **3D catalog:** 17 original fictional furniture models (GLB) with pre-rendered angle images as a fallback.
 
 ## Tech stack
 
@@ -104,7 +104,7 @@ All endpoints use JSON. 🔒 means `Authorization: Bearer <token>` is required.
 | POST 🔒 | `/api/designs` | `{name, data:{mode:"planner", room:{w:4,l:5}, items:[]}}` | 201 · 400 |
 | PUT 🔒 | `/api/designs/:id` | same as POST | 200 · 400 · 404 |
 | DELETE 🔒 | `/api/designs/:id` | — | 200 · 404 |
-| POST 🔒 | `/api/ai/recommend` | `{image: JPEG data URL, budget ≥ 1000, style, roomType, aspect}` | 200 `{items,total,rejected,analysis}` · 400 · 502 · 503 |
+| POST 🔒 | `/api/ai/recommend` | `{image: JPEG data URL, budget ≥ 1000, style, roomType, aspect}` plus optional `people` (1–8), `use`, `fullness`, `kids`, `roomWidth` (2–15 m), `notes` (≤ 150 chars) | 200 `{items,total,rejected,analysis,reasons,scene}` · 400 · 502 · 503 |
 
 ## Tests
 

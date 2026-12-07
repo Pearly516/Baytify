@@ -1,7 +1,9 @@
 import vtk,math,re,pathlib,trimesh,numpy as np
 from vtk.util.numpy_support import vtk_to_numpy
 root=pathlib.Path(__file__).resolve().parents[1]
+import sys;only=sys.argv[1:]  # optional product ids, e.g. `python tools/render.py 17`; default: all
 for id,w,d,k,col in re.findall(r"id:(\d+),brand:.*?w:(\d+),d:(\d+),kind:'(\w+)',color:'(#[0-9a-f]+)'",(root/'src/data/products.js').read_text()):
+ if only and id not in only:continue
  w,d=float(w)/100,float(d)/100; rgb=tuple(int(col[i:i+2],16)/255 for i in (1,3,5)); wood=(.35,.22,.13); cream=(.94,.91,.85)
  r=vtk.vtkRenderer();r.SetBackground(1,1,1);r.SetBackgroundAlpha(0);win=vtk.vtkRenderWindow();win.SetOffScreenRendering(1);win.SetAlphaBitPlanes(1);win.SetMultiSamples(4);win.AddRenderer(r);win.SetSize(300,300)
  meshes=[]
@@ -15,6 +17,10 @@ for id,w,d,k,col in re.findall(r"id:(\d+),brand:.*?w:(\d+),d:(\d+),kind:'(\w+)',
   for i in range(n):
    x=(i-(n-1)/2)*w*.76/n;box(x,-d*.08,.43,w*.75/n,d*.67,.19,rgb);box(x,d*.23,.67,w*.75/n,d*.20,.43,rgb)
   for x in [-w*.44,w*.44]:box(x,0,.49,w*.12,d*.88,.35,rgb)
+ elif k=='dining':
+  legs(.43);box(0,0,.465,w*.98,d*.95,.07,rgb)
+  for x in [-w*.39,w*.39]:box(x,d*.36,.67,.05,.05,.46,wood)
+  box(0,d*.40,.73,w*.86,.05,.30,rgb)
  elif k=='bed':
   legs(.12);box(0,0,.22,w,d,.25,rgb);box(0,d*.46,.64,w,.12,1.05,rgb);box(0,0,.43,w*.95,d*.92,.25,cream);box(0,-d*.18,.59,w*.97,d*.59,.12,rgb)
   for x in ([-w*.23,w*.23] if w>1.2 else [0]):box(x,d*.28,.63,w*.42 if w>1.2 else w*.7,d*.22,.15,cream)

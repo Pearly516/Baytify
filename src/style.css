@@ -80,3 +80,6 @@ main{min-height:calc(100vh - 190px)}
 .ai-reasons{margin:8px 0 0;padding-left:18px}
 .ai-reasons li{margin-top:3px}
 .photo-furniture.true-scale{filter:none}/* real floor shadows are rendered */
+.pref-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.premium-sidebar label.check{flex-direction:row;align-items:center;gap:8px;font-weight:600}
+.premium-sidebar label.check input{width:18px;height:18px;margin:0}

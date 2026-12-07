@@ -20,14 +20,16 @@ export const CEILING = 2.6; // metres, a typical ceiling
 
 // Build the scene from the AI's back-wall box. Returns null when the photo isn't an eye-level room view or the
 // geometry breaks physical rules (caller falls back to fixed positions).
-export function scene(g, aspect) {
+// width: the back wall's width in metres if the customer measured it; it then sets the scale.
+export function scene(g, aspect, width) {
   const b = g?.backWall;
   if (g?.viewpoint !== 'eye level' || !Array.isArray(b) || b.length !== 4 || !b.every(Number.isFinite)) return null;
   const [ymin, xmin, ymax, xmax] = b.map(v => clamp(v, 0, 1000) / 1000);
   const x1 = xmin * aspect, x2 = xmax * aspect, floorY = ymax, ceilY = ymin > 0.02 ? ymin : null;
   if (x2 - x1 < 0.05 * aspect || floorY < 0.25 || (ceilY !== null && floorY - ceilY < 0.05)) return null;
   // Image units per metre at the back wall: from the wall's height when the ceiling is visible, else from its estimated width.
-  const m = ceilY !== null ? (floorY - ceilY) / CEILING : (x2 - x1) / clamp(Number(g?.backWallMeters) || 4, 2, 12);
+  const m = width >= 2 && width <= 15 ? (x2 - x1) / width
+    : ceilY !== null ? (floorY - ceilY) / CEILING : (x2 - x1) / clamp(Number(g?.backWallMeters) || 4, 2, 12);
   // The camera's eye level (horizon) is where the side walls' floor lines meet. It must lie between floor and ceiling;
   // otherwise assume a phone held 1.4 m up.
   const fl = point(g?.leftFloorExit, aspect), fr = point(g?.rightFloorExit, aspect);
