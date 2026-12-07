@@ -79,3 +79,4 @@ main{min-height:calc(100vh - 190px)}
 .photo-furniture.true-scale:focus-visible .hit{outline:3px solid #ffac54;outline-offset:2px}
 .ai-reasons{margin:8px 0 0;padding-left:18px}
 .ai-reasons li{margin-top:3px}
+.photo-furniture.true-scale{filter:none}/* real floor shadows are rendered */
