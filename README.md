@@ -26,10 +26,10 @@ Milestone 2 adds:
 - **Backend:** Node.js 20+, Express 4, `pg`, bcryptjs, jsonwebtoken
 - **Database:** PostgreSQL (schema in `server/schema.sql`, created automatically on startup)
 - **AI:** Google Gemini API (free tier) when `GEMINI_API_KEY` is set; otherwise local [Ollama](https://ollama.com) with `qwen2.5vl:3b`
-- **Hosting (free tiers):** Vercel (frontend), Render (API), Neon (PostgreSQL)
+- **Hosting (free tiers, no card):** Vercel (website + API as a serverless function), Neon (PostgreSQL)
 
 ```
-Browser (React, Vercel) ──HTTPS/JSON──▶ Express API (Render) ──▶ PostgreSQL (Neon)
+Browser (React) ──/api──▶ Express API (Vercel function, api/index.js) ──▶ PostgreSQL (Neon)
                                                └──────────▶ Gemini API (or local Ollama)
 ```
 
@@ -69,7 +69,7 @@ npm run dev               # app on http://localhost:5173 (second terminal)
 | `FRONTEND_ORIGIN` | API | Exact frontend URL allowed by CORS, e.g. `http://localhost:5173` |
 | `GEMINI_API_KEY` | API | Free key from [Google AI Studio](https://aistudio.google.com/apikey). Leave empty to use local Ollama |
 | `GEMINI_MODEL` | API | Optional, default `gemini-flash-latest` |
-| `HOST` | API | `0.0.0.0` on a host; leave empty locally (loopback only) |
+| `HOST` | API | Optional; leave empty locally (loopback only) |
 | `PORT` | API | Default `3001` (hosts set this themselves) |
 | `VITE_API_URL` | Frontend build | API base URL, e.g. `http://localhost:3001/api` |
 
@@ -77,12 +77,18 @@ Never commit `.env`; it is listed in `.gitignore`.
 
 ## Deploy (free)
 
-1. **Neon:** create a project and copy its connection string.
-2. **Render:** New Web Service from this repo. Build `npm install`, start `npm run server`. Set `DATABASE_URL`, `JWT_SECRET` (a new one), `GEMINI_API_KEY`, `HOST=0.0.0.0`, `FRONTEND_ORIGIN`.
-3. **Vercel:** import this repo (framework: Vite). Set `VITE_API_URL=https://<api>.onrender.com/api`. `vercel.json` makes page refreshes work.
-4. Set Render's `FRONTEND_ORIGIN` to the Vercel URL (no trailing slash) and redeploy.
+The website and the API both deploy to Vercel from this repo. `api/index.js` runs the Express app as a serverless function, and `vercel.json` sends `/api/*` to it and all other paths to the React app.
 
-Free-tier notes: Render sleeps after about 15 minutes idle, so the first request then takes 30–50 seconds. Gemini's free tier has a daily request quota.
+1. **Neon:** create a project and copy its connection string.
+2. **Vercel:** import this repo (framework: Vite) and set these environment variables:
+   - `DATABASE_URL`: the Neon connection string
+   - `JWT_SECRET`: output of `openssl rand -hex 32`
+   - `GEMINI_API_KEY`: from Google AI Studio
+   - `FRONTEND_ORIGIN`: the site URL, e.g. `https://baytify.vercel.app`
+   - `VITE_API_URL`: `/api`
+3. Deploy. Every push to `main` redeploys automatically.
+
+Free-tier notes: Gemini's free tier has a daily request quota. The function runs in Frankfurt (`fra1`), next to the Neon database.
 
 ## API
 
@@ -104,7 +110,7 @@ All endpoints use JSON. 🔒 means `Authorization: Bearer <token>` is required.
 
 ```bash
 npm test                                           # unit tests (AI calls are mocked)
-API_URL=http://localhost:3001/api node server/api-smoke.js   # live API: CRUD, invalid input, cross-account access
+API_URL=http://localhost:3001/api node server/api-smoke.js   # live API (use https://<site>.vercel.app/api for production)
 ```
 
 The latest unit test output is in `TEST_RESULTS.txt`. `api-smoke.js` creates two test accounts.

@@ -165,7 +165,7 @@ All coordinates must use a scale from 0 to 100.
             responseMimeType: 'application/json'
           }
         }),
-        signal: AbortSignal.timeout(90000)
+        signal: AbortSignal.timeout(50000)
       }
     ) : await fetcher(
       'http://127.0.0.1:11434/api/generate',
