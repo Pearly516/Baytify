@@ -163,11 +163,16 @@ export function placeInRoom(s, list, catalog, budget, obstacles, { maxPieces = 4
     else {
       const rot = { left: 90, right: 270, away: 180 }[i.facing] ?? 0;
       const [py, px] = Array.isArray(i.point) ? i.point : [];
-      const starts = main // beside the sofa, a little forward, turned toward it
-        ? [{ X: main.fp.x1 - p.w / 200 - 0.35, Z: main.Z - 0.5, rot: 270 }, { X: main.fp.x2 + p.w / 200 + 0.35, Z: main.Z - 0.5, rot: 90 }]
+      const starts = main // beside the sofa and forward of it, turned in, so the seats form a U around the coffee table
+        ? [{ X: main.fp.x1 - p.w / 200 - 0.4, Z: main.fp.z1 - 0.4, rot: 270 }, { X: main.fp.x2 + p.w / 200 + 0.4, Z: main.fp.z1 - 0.4, rot: 90 }]
         : [Number.isFinite(px) && Number.isFinite(py)
           ? { ...toFloor(s, clamp(px, 0, 1000) / 1000 * s.aspect, clamp(py, 0, 1000) / 1000), rot }
           : { X: (s.left + s.right) / 2, Z: s.back - 1, rot }];
+      if (p.serves) { // a dining table needs room for chairs on every side
+        const { hw, hd } = half(p, rot), room = 0.9;
+        starts[0].Z = Math.min(starts[0].Z, s.back - hd - room);
+        if (s.right - s.left > 2 * (hw + room)) starts[0].X = clamp(starts[0].X, s.left + hw + room, s.right - hw - room);
+      }
       options = moves.flatMap(([dx, dz]) => starts.map(o => ({ X: o.X + dx, Z: o.Z + dz, rot: o.rot })));
     }
     let spot = null;

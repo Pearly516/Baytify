@@ -67,7 +67,7 @@ ${catalog.map(p => `- id ${p.id}: ${p.name} (${p.category}, ${p.style}): ${p.des
 - facing: "camera" if the product's front faces the viewer, "left" or "right" if it faces that side of the image, "away" if it faces the back wall.
 - reason: one sentence (at most 20 words) on why this piece suits this room.
 
-4. summary: 2-3 sentences (at most 60 words) to the customer about the room and the design idea. No coordinates or measurements.`;
+4. summary: 2-3 sentences (at most 60 words) to the customer about the room and the design idea. Don't name or count the products (they are listed separately). No coordinates or measurements.`;
 
   // Structured output: Gemini must return exactly this shape, with real catalog ids.
   const pt = { type: 'ARRAY', items: { type: 'NUMBER' } };
