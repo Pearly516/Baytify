@@ -173,7 +173,7 @@ export function placeInRoom(s, list, catalog, budget, obstacles, { maxPieces = 4
     let options;
     if (table) options = aroundTable(table, p);
     else {
-      const rot = { left: 90, right: 270, away: 180 }[i.facing] ?? 0;
+      const rot = { left: 90, right: 270, ...(p.category === 'Chairs' && { away: 180 }) }[i.facing] ?? 0; // only chairs face the back wall
       const [py, px] = Array.isArray(i.point) ? i.point : [];
       const starts = main // beside the sofa and forward of it, turned in, so the seats form a U around the coffee table
         ? [{ X: main.fp.x1 - p.w / 200 - 0.4, Z: main.fp.z1 - 0.4, rot: 270 }, { X: main.fp.x2 + p.w / 200 + 0.4, Z: main.fp.z1 - 0.4, rot: 90 }]
@@ -189,6 +189,9 @@ export function placeInRoom(s, list, catalog, budget, obstacles, { maxPieces = 4
         if (s.right - s.left > 2 * (hw + room)) starts[0].X = clamp(starts[0].X, s.left + hw + room, s.right - hw - room);
       }
       options = moves.flatMap(([dx, dz]) => starts.map(o => ({ X: o.X + dx, Z: o.Z + dz, rot: o.rot })));
+      // Storage, lamps and desks that don't fit along their wall try the side walls, facing into the room.
+      if (['storage', 'lamp'].includes(p.kind) || p.use?.includes('work')) for (const Z of [s.back - 1, s.back - 2.5, s.back - 4])
+        options.push(...moves.map(([dx, dz]) => ({ X: s.left + dx, Z: Z + dz, rot: 270 })), ...moves.map(([dx, dz]) => ({ X: s.right + dx, Z: Z + dz, rot: 90 })));
     }
     let spot = null;
     // Try with the preferred walking space first, then with the minimum, so spacing alone never drops a piece.
