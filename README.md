@@ -17,7 +17,7 @@
 Milestone 2 adds:
 - **Accounts:** register and log in with bcrypt-hashed passwords and a JWT session (1 hour).
 - **Saved designs:** create, list, update and delete planner and premium designs, stored per user in PostgreSQL. Another user's designs return 404.
-- **AI recommendations:** a vision model analyzes the room photo and picks up to four catalog products within the budget. The server validates every item (real catalog ID, budget, bounds) before placing it.
+- **AI recommendations:** a vision model measures the room in the photo (floor corners, wall width, doors, windows, existing furniture) and picks and places up to four catalog products within the budget. The server checks every item (real catalog ID, budget, no overlaps, doors kept clear) and draws it at real size from the photo's perspective.
 - **3D catalog:** 16 original fictional furniture models (GLB) with pre-rendered angle images as a fallback.
 
 ## Tech stack
@@ -127,7 +127,7 @@ The latest unit test output is in `TEST_RESULTS.txt`. `api-smoke.js` creates two
 ## Data and limitations
 
 - **All brands (Noura Living, Oak & Olive, Casa Cairo, Atelier Nine), products, sizes and prices are fictional.** The 3D models are original stylized designs, not scans of real products.
-- **AI placement is approximate.** The photo overlay works in screen space, not metric AR; it has no depth, perspective or physical collision detection. All positions are editable.
+- **AI placement is approximate.** Sizes and positions are estimated from a single photo, and real objects in front of the new furniture are not hidden. If the room can't be measured, the layout falls back to fixed positions. All positions are editable.
 - **Privacy:** room photos are sent to the AI provider for analysis and are not stored by Baytify. Inputs to the Gemini free tier may be used by Google, so use non-sensitive photos only. Photo backgrounds are not saved with designs.
 - **Sessions:** tokens expire after 1 hour. Logout clears the browser session but does not revoke tokens.
 - **No payments.** Premium pricing (EGP 199/month) is a hypothetical business-model assumption.
